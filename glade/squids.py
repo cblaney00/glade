@@ -185,7 +185,9 @@ def project_icon(d, f):
 
 def project_items():
     """One squid for each of his projects in ~/projects (the folders `vibe` made, with a
-    .vibe-project file in them). Clicking it starts the project so he can try it."""
+    .vibe-project file in them). Clicking it starts the project so he can try it. A
+    `dev=` line (a command, run in the project) adds a second squid for its dev version,
+    with the picture from `dev-icon=`."""
     try:
         names = os.listdir(PROJECTS)
     except OSError:
@@ -201,6 +203,11 @@ def project_items():
             continue
         name = f.get("name") or godot_name(d) or re.sub(r"\s*\(.*\)\s*$", "", f.get("title") or "") or n
         out.append(dict(id="project:" + n, name=name, kind="project", cmd=cmd, icon=project_icon(d, f)))
+        if f.get("dev"):  # a `dev=` line: a second squid that starts the game's dev version
+            dev = ["sh", "-c", 'cd "$0" && exec ' + f["dev"], d]
+            icon = os.path.expanduser(f.get("dev-icon") or "")
+            icon = find_icon(icon if os.path.isabs(icon) else os.path.join(d, icon)) if icon else project_icon(d, f)
+            out.append(dict(id="project:" + n + ":dev", name=name + " (Dev)", kind="project", cmd=dev, icon=icon))
     return sorted(out, key=lambda it: it["name"].lower())
 
 
