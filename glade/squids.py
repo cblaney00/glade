@@ -186,8 +186,9 @@ def project_icon(d, f):
 def project_items():
     """One squid for each of his projects in ~/projects (the folders `vibe` made, with a
     .vibe-project file in them). Clicking it starts the project so he can try it. A
-    `dev=` or `live=` line (a command, run in the project) adds another squid for its dev
-    or live-server version, with the picture from `dev-icon=` / `live-icon=`."""
+    `dev=`, `tools=` or `live=` line (a command, run in the project) adds another squid for its dev
+    version, its dev tools alone, or its live-server version, with the picture from `dev-icon=` /
+    `tools-icon=` / `live-icon=`."""
     try:
         names = os.listdir(PROJECTS)
     except OSError:
@@ -203,7 +204,7 @@ def project_items():
             continue
         name = f.get("name") or godot_name(d) or re.sub(r"\s*\(.*\)\s*$", "", f.get("title") or "") or n
         out.append(dict(id="project:" + n, name=name, kind="project", cmd=cmd, icon=project_icon(d, f)))
-        for key, label in (("dev", "Dev"), ("live", "Live")):  # `dev=`/`live=` lines: extra squids
+        for key, label in (("dev", "Dev"), ("tools", "Dev Tools"), ("live", "Live")):  # `dev=`/`tools=`/`live=`: extra squids
             if not f.get(key):
                 continue
             extra = ["sh", "-c", 'cd "$0" && exec ' + f[key], d]

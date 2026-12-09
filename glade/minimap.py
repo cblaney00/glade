@@ -41,17 +41,22 @@ class Minimap:
     COLORS.update(dict(falls=(170, 230, 255), peak=(190, 255, 220), gully=(110, 220, 150), orchard=(255, 196, 120), temple=(110, 230, 190), dunes=(240, 210, 160), lava=(255, 120, 80), grotto=(255, 150, 170), kelp=(70, 170, 160), lighthouse=(255, 240, 180), comet=(200, 170, 255), garden=(230, 220, 255), isles=(160, 220, 255), storm=(250, 250, 140), thorn=(170, 90, 150), hall=(255, 236, 170)))
     CELL = 18  # canvas pixels between neighbouring places (22 until the map grew to thirty places)
 
-    def __init__(self, font):
+    def __init__(self, font, small=False):
+        """`small`: the desktop's half-size board (his ask, 2026-12-09, to make room for more icons):
+        stones closer together, and a place's name only shows, in a tag above, while you point at it."""
         self.font = font
+        self.small = small
+        if small:
+            self.CELL = 10
         self.locked = frozenset()  # places not open yet (unlock.py): dimmed, with a padlock
         xs = [x for x, _ in MAP.values()]
         ys = [y for _, y in MAP.values()]
         self.x0, self.y0 = min(xs), min(ys)
         cols, rows = max(xs) - self.x0 + 1, max(ys) - self.y0 + 1
         name_w = max(font.size(n)[0] for n in list(self.NAMES.values()) + ["Beat Leader Marisel first"])
-        self.w = max(cols * self.CELL + 16, name_w + 16)
+        self.w = cols * self.CELL + 10 if small else max(cols * self.CELL + 16, name_w + 16)
         self.map_h = rows * self.CELL + 6
-        self.h = self.map_h + font.get_height() + 10
+        self.h = self.map_h + 4 if small else self.map_h + font.get_height() + 10
         self.cache = {}
         self.rect = None
 
@@ -96,11 +101,11 @@ class Minimap:
         # the paths between places (scenes.LINKS)
         trail = (150, 112, 150)
         for a, b in LINKS:
-            pygame.draw.line(s, trail, self.node(a), self.node(b), 3)
+            pygame.draw.line(s, trail, self.node(a), self.node(b), 2 if self.small else 3)
         for k in MAP:
             nx, ny = self.node(k)
             c = self.COLORS[k]
-            stone = pygame.Rect(0, 0, 12, 10)
+            stone = pygame.Rect(0, 0, 6, 5) if self.small else pygame.Rect(0, 0, 12, 10)
             stone.center = (nx, ny)
             if k == here:
                 pygame.draw.rect(s, (255, 255, 255), stone.inflate(4, 4), border_radius=3)
@@ -109,24 +114,30 @@ class Minimap:
             elif k in self.locked:  # not open yet: a dark stone with a little padlock
                 pygame.draw.rect(s, HOT if k == pointed else EDGE, stone.inflate(2, 2), border_radius=3)
                 pygame.draw.rect(s, mix(c, EDGE, 0.8), stone, border_radius=2)
-                padlock(s, nx, ny)
+                if not self.small:  # too small for a padlock: the dark stone says it
+                    padlock(s, nx, ny)
             else:
                 pygame.draw.rect(s, HOT if k == pointed else EDGE, stone.inflate(2, 2), border_radius=3)
                 pygame.draw.rect(s, mix(c, WOOD, 0.55), stone, border_radius=2)
-        label = self.NAMES[pointed or here]
-        if pointed in self.locked:
-            from unlock import reason
-            label = reason(pointed)
-        text = self.font.render(label, False, HOT if pointed and pointed != here else TEXT)
-        shade = self.font.render(label, False, EDGE)
-        tx, ty = r.centerx - text.get_width() // 2, r.y + self.map_h + 2
-        s.blit(shade, (tx + 1, ty + 1))
-        s.blit(text, (tx, ty))
+        if not self.small:
+            text, shade = self.label(here, pointed)
+            tx, ty = r.centerx - text.get_width() // 2, r.y + self.map_h + 2
+            s.blit(shade, (tx + 1, ty + 1))
+            s.blit(text, (tx, ty))
         moss = (150, 255, 200)  # a tuft of glowing moss on the top-left corner
         for dx, dy in ((0, 0), (1, -1), (2, -1), (3, 0), (4, -1), (5, 0), (2, -2), (6, 0)):
             s.set_at((r.x + 3 + dx, r.y + dy), moss if dy < 0 else (90, 190, 150))
         self.cache[key] = s
         return s
+
+    def label(self, here, pointed):
+        """The name to write (who to beat first, for a place not open yet), and its shadow."""
+        label = self.NAMES[pointed or here]
+        if pointed in self.locked:
+            from unlock import reason
+            label = reason(pointed)
+        return (self.font.render(label, False, HOT if pointed and pointed != here else TEXT),
+                self.font.render(label, False, EDGE))
 
     def draw(self, s, view, here, pointed, t, place=True):
         rect = self.place(view) if place else self.rect
@@ -134,4 +145,13 @@ class Minimap:
         # you-are-here: a soft glow breathing slowly over the place you are in
         nx, ny = self.node(here)
         k = 0.5 + 0.5 * math.sin(t * 1.8)
-        art.glow(s, rect.x + nx, rect.y + ny, 11, self.COLORS[here], int(50 + 50 * k) // 10 * 10)
+        art.glow(s, rect.x + nx, rect.y + ny, 6 if self.small else 11, self.COLORS[here], int(50 + 50 * k) // 10 * 10)
+        if self.small and pointed:  # the name, on a little board just above, only while pointing
+            text, shade = self.label(here, pointed)
+            tag = pygame.Rect(0, 0, text.get_width() + 10, text.get_height() + 6)
+            tag.bottomright = (rect.right, rect.y - 2)
+            tag.right = min(tag.right, view.w - 2)
+            pygame.draw.rect(s, EDGE, tag.inflate(2, 2), border_radius=3)
+            pygame.draw.rect(s, WOOD, tag, border_radius=2)
+            s.blit(shade, (tag.x + 6, tag.y + 4))
+            s.blit(text, (tag.x + 5, tag.y + 3))

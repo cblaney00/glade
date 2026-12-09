@@ -89,7 +89,7 @@ class Desktop(Glade):
         self.wheeled = None  # when the wheel last zoomed (now()); None once back out
         self.peek = None  # the small live look at a place (peek.py), while it is open
         from minimap import Minimap
-        self.minimap = Minimap(self.signs.font)  # on the top screen here (his ask, 2026-11-10)
+        self.minimap = Minimap(self.signs.font, small=True)  # on the top screen here (his ask, 2026-11-10), half size (2026-12-09)
 
     def builder(self, key):
         if key == HOME:
