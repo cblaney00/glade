@@ -247,8 +247,9 @@ class GrownTree:
 
     GROW, SHRINK = 2.6, 1.6  # seconds
 
-    def __init__(self, scene, x, top, born, ground=GROUND, saved=None):
-        """`saved`: the tree as squids.json knows it (its x in the game's clearing; the desktop's
+    def __init__(self, scene, x, top, ground, born, saved=None):
+        """`x, top, ground`: one of grow_at (the ground last, so the time it was born comes after it).
+        `saved`: the tree as squids.json knows it (its x in the game's clearing; the desktop's
         aerial view grows its trees elsewhere, scene.grow_at, but they are the same trees)."""
         self.x, self.top, self.born, self.dying, self.ground = x, top, born, None, ground
         self.saved = x if saved is None else saved
