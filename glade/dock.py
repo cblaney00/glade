@@ -182,8 +182,15 @@ def keys(c):
     return f"{c['class']}|{c.get('initialTitle', '')}", c["class"]
 
 
+# Drop-down menus and pop-ups of X11 apps (Steam, Electron) are windows of their own, with no title (or Steam's "notificationtoasts_N_desktop"):
+# they open where the app puts them. Moving them to a saved spot sent Steam's menus
+# across the screen as he reached for them (2026-12-14).
+POPUP = re.compile(r"^(|notificationtoasts_.*)$")
+
+
 def placeable(c):
-    return (c.get("class") and c.get("floating") and not c.get("fullscreen")
+    return (c.get("class") and c.get("floating")
+            and not (c.get("xwayland") and POPUP.match(c.get("initialTitle", ""))) and not c.get("fullscreen")
             and not c["workspace"]["name"].startswith("special")
             and not GAMES.match(c["class"]))
 
