@@ -502,3 +502,8 @@ started at login under Hyprland. Changing the installed copy is a config change 
   bushes, roots and a log along the grass edge (y ~330 by the Forest and pool, the River's near bank), kept off
   `PATHS`. The paths run all the way in: to the pool's foot, the river bank and the Forest's edge (no dice, drawn
   separately). The Grow a tree sapling sits at (204, 466), clear of the Mossy Rocks board.
+
+## Shared learnings (all his apps and games)
+
+Read `../SHARED-LEARNINGS.md` before building something new; add a line there when you learn
+something the other projects could use. This project's crosscheck: `docs/shared-learnings-check.md`.
