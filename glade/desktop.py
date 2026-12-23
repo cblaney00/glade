@@ -12,6 +12,7 @@ It is built on the same Glade as the game (main.Glade) and adds only this.
 """
 
 import random
+import time
 
 import pygame
 
@@ -24,6 +25,7 @@ import hiding
 import storm
 import world
 from art import H, W
+from battle import TEXT, cloth
 from main import CALM_AFTER, HOME, Glade
 from peek import Peek, Seen
 
@@ -76,7 +78,7 @@ class Camera:
 
 class Desktop(Glade):
     def __init__(self, screen, rect, lower=None):
-        corner.ORDER = ["dex", "keep", "party", "badges", "nav", "world"]  # no Predator vision here (his pick)
+        corner.ORDER = ["dex", "keep", "party", "badges", "nav", "world", "fast"]  # no Predator vision here (his pick)
         gyms.SHOW = False  # the Glade's gym stone is the game's
         super().__init__(screen, rect, lower)
         storm.limit([self.here] + list(self.lowers.values()), random.Random())  # 20 families, till a storm
@@ -90,6 +92,61 @@ class Desktop(Glade):
         self.peek = None  # the small live look at a place (peek.py), while it is open
         from minimap import Minimap
         self.minimap = Minimap(self.signs.font, small=True)  # on the top screen here (his ask, 2026-11-10), half size (2026-12-09)
+        self.superfast = True  # Superfast (his ask, 2026-12-23): starts on, every time
+        self.poked = -1e9  # when he last clicked, scrolled or typed (time.monotonic())
+        self.drawn = None  # when the last still frame was drawn
+
+    # --- Superfast (his ask and picks, 2026-12-23) -----------------------------------------
+    # A board under Wander. While it is on, the computer's power is his: the picture stands
+    # still as it was (wayland.py stops time and draws a frame only now and then, for the
+    # Claude panel), the animals, squids, zoom and peeks don't answer clicks, and only the
+    # boards still work (apps, Wander and the rest). Icy blue, like everything froze.
+
+    ICY = (150, 214, 255)
+
+    def still(self):
+        return self.superfast
+
+    def still_frame(self, now):
+        """In Superfast, whether to draw a frame now: the first one, just after he clicked or
+        scrolled, while he types in the Claude panel, and once a second for the panel."""
+        if self.drawn is None or now - self.poked < 1.5 or self.panel.typing or now - self.drawn >= 1.0:
+            self.drawn = now
+            return True
+        return False
+
+    def draw_fast(self, s, view):
+        r = corner.rect("fast")
+        m = view.mouse()
+        lit = self.superfast or (bool(m) and r.collidepoint(m))
+        cloth(s, r, self.ICY, hot=lit, alpha=230)
+        x, y = r.x + 9, r.centery
+        bolt = [(x + 5, y - 7), (x, y + 1), (x + 4, y + 1), (x + 2, y + 8), (x + 9, y - 1), (x + 5, y - 1), (x + 8, y - 7)]
+        pygame.draw.polygon(s, (255, 255, 255) if self.superfast else (236, 248, 255), bolt)
+        word = "Superfast: on" if self.superfast else "Superfast: off"
+        img = self.signs.font.render(word, False, (255, 255, 255) if lit else TEXT)
+        s.blit(img, (r.x + 26, r.centery - img.get_height() // 2))
+
+    def click(self, t):
+        self.poked = time.monotonic()
+        view = self.map_view()
+        m = view.mouse() if view is not None else None
+        if m and self.corner_free() and corner.rect("fast").collidepoint(m):
+            self.superfast = not self.superfast
+            if self.superfast:
+                self.close_peek()
+                self.card = None
+            return
+        super().click(t)
+
+    def right_click(self, t):
+        self.poked = time.monotonic()
+        if not self.superfast:  # (animals' cards and squids' menus wait while it is on)
+            super().right_click(t)
+
+    def release(self, t):
+        self.poked = time.monotonic()
+        super().release(t)
 
     def builder(self, key):
         if key == HOME:
@@ -107,6 +164,9 @@ class Desktop(Glade):
         self.wheeled = -1e9  # a window was clicked into: the view glides back out
 
     def scroll(self, dy):
+        self.poked = time.monotonic()
+        if self.superfast and self.top.screen_mouse() is not None:
+            return  # no zooming while it is on
         if self.top.screen_mouse() is not None and self.here.key == HOME:
             self.cam.wheel(self.top, dy)
             self.wheeled = self.now()
@@ -170,6 +230,7 @@ class Desktop(Glade):
         badges.draw(view.canvas, view, self.signs.font, t)
         nav.draw(view.canvas, view, self.signs.font, t)
         world.draw_button(view.canvas, view, self.signs.font, False)
+        self.draw_fast(view.canvas, view)
 
     def corner_click(self, view, m, t):
         if hiding.dex_rect(view).collidepoint(m):

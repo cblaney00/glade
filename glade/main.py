@@ -721,6 +721,11 @@ class Glade:
                 self.signs.prepare(sp, view.w, view.h)
             if self.map_click(view, content, m, t):
                 return
+            if self.still():  # the desktop's Superfast: only the boards answer
+                sp = view.hovered(content.spots)
+                if sp is not None and sp.kind != "peek":
+                    self.activate(view, content, sp, t)
+                return
             sp = self.unless_animal(view, view.hovered(content.spots), m, t)
             moon = getattr(content, "moon", None)
             if sp is None and moon and math.hypot(m[0] - moon[0], m[1] - moon[1]) < moon[2] + 6:
@@ -1019,6 +1024,10 @@ class Glade:
 
     def corner(self, view, t):
         """The boards in the lower screen's top-left corner (corner.py)."""
+
+    def still(self):
+        """The desktop's Superfast is on (desktop.py): only the boards answer clicks."""
+        return False
 
     def corner_free(self):
         """Whether the corner boards are shown and clickable now."""

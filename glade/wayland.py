@@ -591,7 +591,8 @@ def run(make):
             calm_skip[0] = not calm_skip[0]
             if calm_skip[0]:
                 return
-        dt, last[0] = min(0.1, now - last[0]), now
+        elapsed = now - last[0]
+        dt, last[0] = min(0.1, elapsed), now
         if getattr(glade, "paused", lambda: False)():  # the desktop, while the game is open
             if not hidden[0]:
                 hidden[0] = True
@@ -605,6 +606,12 @@ def run(make):
                 s.win.show_all()
                 s.set_cursor()
             return
+        if getattr(glade, "still", lambda: False)():  # Superfast (desktop.py): the picture stands still
+            if now - glade.poked > 1.5:
+                glade.t0 += elapsed  # time stops, so nothing moves on (a click lets boards open)
+            dt = 0.0
+            if not glade.still_frame(now):
+                return
         glade.render(dt)
         if not getattr(glade, "running", True):
             return
