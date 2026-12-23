@@ -92,6 +92,8 @@ class Desktop(Glade):
         self.peek = None  # the small live look at a place (peek.py), while it is open
         from minimap import Minimap
         self.minimap = Minimap(self.signs.font, small=True)  # on the top screen here (his ask, 2026-11-10), half size (2026-12-09)
+        from clock import Clock
+        self.clock = Clock()  # bottom-right of the lower screen (his ask, 2026-12-23)
         self.superfast = True  # Superfast (his ask, 2026-12-23): starts on, every time
         self.poked = -1e9  # when he last clicked, scrolled or typed (time.monotonic())
         self.drawn = None  # when the last still frame was drawn
@@ -271,6 +273,8 @@ class Desktop(Glade):
         self.card = self.make_card(Flat(view), m, species, t, animal)
 
     def above(self, view, content, t):
+        if view is self.bottom:
+            self.clock.draw(view.canvas, view, t)
         if view is self.top:
             self.draw_map(view.canvas, t)
             self.draw_denied(view.canvas, t)
