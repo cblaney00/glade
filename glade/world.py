@@ -109,6 +109,8 @@ def open_world(do=None, species=None, place=None, mon=None):
     if before_open is not None:
         before_open()
     args = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "main.py"), "--game"]
+    if getattr(sys, "frozen", False):  # Glade.exe (windows/glade_windows.py): the same program, as the game
+        args = [sys.executable, "--game"]
     try:
         subprocess.Popen(args, start_new_session=True, stdout=None, stderr=None)
         _seen[0], _seen[1], _seen[2] = time.monotonic(), True, False

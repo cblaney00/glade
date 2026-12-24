@@ -38,6 +38,10 @@ from scenes import BUILDERS
 
 HOME = "glade"
 
+# The demo (Glade.exe on Windows, his ask 2026-12-24: "fake icons that just dont open anywhere ... a demo of
+# what my desktop works like"): the desktop in a window, its apps, fruit and squids opening nothing.
+DEMO = os.environ.get("GLADE_DEMO") == "1"
+
 # What each object in the glade opens.
 APPS = {
     "files": "dolphin",
@@ -431,6 +435,8 @@ def keep_at_back(area):
 
 def launch(key, args=None):
     """Open an app by its key in APPS, or run `args` (a fruit's own command)."""
+    if DEMO:
+        return  # the demo: the icons only look the part
     cmd = APPS.get(key)
     if not cmd and not args:
         return

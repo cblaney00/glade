@@ -342,3 +342,56 @@ class Flat:
 
     def __getattr__(self, name):
         return getattr(self.base, name)
+
+
+def window():
+    """The desktop as an ordinary window, both screens one above the other: the demo (Glade.exe,
+    main.DEMO, his ask 2026-12-24). Its boards look like his desktop's and open nothing; the play
+    boards (Wander, Forest Dex, ...) open the game in its own window."""
+    import demo_chrome
+    from main import INK
+
+    class Demo(Desktop):
+        """With his top bar and dock drawn on (demo_chrome.py); clicks on them do nothing."""
+        chrome = demo_chrome.Chrome()
+
+        def frame(self, dt):
+            self.render(dt)
+            self.screen.fill(INK)
+            for view, _ in self.views():
+                view.present(self.screen)
+            self.chrome.draw(self.screen, self.top.rect, self.bottom.rect if self.bottom else None)
+            pygame.mouse.set_visible(self.chrome.covers(pygame.mouse.get_pos()))  # (the Glade draws its own pointer under them)
+            pygame.display.flip()
+
+        def click(self, t):
+            if not self.chrome.covers(pygame.mouse.get_pos()):
+                super().click(t)
+
+        def right_click(self, t):
+            if not self.chrome.covers(pygame.mouse.get_pos()):
+                super().right_click(t)
+
+    import os
+    from game import layout
+    from main import loop
+    os.environ.pop("SDL_VIDEODRIVER", None)
+    pygame.init()
+    world.claim(world.DESKTOP_PID)
+    dw, dh = pygame.display.get_desktop_sizes()[0]
+    lw, lh = 800, 450
+    scale = max(0.5, min((dw * 0.92) / W, (dh * 0.88) / (H + lh)))
+    if scale >= 1:
+        scale = int(scale)
+    pygame.display.set_caption("The Glade")
+    screen = pygame.display.set_mode((round(W * scale), round((H + lh) * scale)), pygame.RESIZABLE)
+    pygame.mouse.set_visible(False)
+    glade = Demo(screen, pygame.Rect(0, 0, W, H), pygame.Rect(0, 0, lw, lh))
+    glade.show_panel = False
+    glade.superfast = False  # (Superfast is for his own computer's power; the demo shows it all moving)
+    glade.resized = lambda size: (setattr(glade, "screen", pygame.display.get_surface()), layout(glade, size))
+    layout(glade, screen.get_size())
+    try:
+        loop(glade)
+    finally:
+        world.release(world.DESKTOP_PID)

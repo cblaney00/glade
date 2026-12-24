@@ -183,12 +183,18 @@ def project_icon(d, f):
     return None
 
 
+DEMO_PROJECTS = ("Moss Notes", "Star Chart", "Pond Log", "Lantern", "Firefly Count")
+
+
 def project_items():
     """One squid for each of his projects in ~/projects (the folders `vibe` made, with a
     .vibe-project file in them). Clicking it starts the project so he can try it. A
     `dev=`, `tools=` or `live=` line (a command, run in the project) adds another squid for its dev
     version, its dev tools alone, or its live-server version, with the picture from `dev-icon=` /
     `tools-icon=` / `live-icon=`."""
+    if os.environ.get("GLADE_DEMO") == "1":  # the demo: pretend projects that open nothing (main.DEMO)
+        return [dict(id="demo:" + n.lower().replace(" ", "-"), name=n, kind="project", cmd=["demo"], icon=None)
+                for n in DEMO_PROJECTS]
     try:
         names = os.listdir(PROJECTS)
     except OSError:
