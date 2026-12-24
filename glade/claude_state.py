@@ -22,7 +22,6 @@ from. Plain Python only: it runs on every hook.
 
 import json
 import os
-import pwd
 import subprocess
 import sys
 import time
@@ -32,6 +31,10 @@ ASK_TOOLS = ("AskUserQuestion", "ExitPlanMode")
 
 def home():
     """His home, even when Claude runs as `sudo claude` (as root)."""
+    try:
+        import pwd
+    except ImportError:  # Windows (the game alone, no Claude panel there)
+        return os.path.expanduser("~")
     user = os.environ.get("SUDO_USER") or pwd.getpwuid(os.getuid()).pw_name
     try:
         return pwd.getpwnam(user).pw_dir

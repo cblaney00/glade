@@ -31,6 +31,8 @@ jobs:
           Start-Sleep 30
           python -c "from PIL import ImageGrab; ImageGrab.grab().save('started.png')"
           if ($p.HasExited) { Write-Error "Glade.exe closed by itself (code $($p.ExitCode))"; exit 1 }
+          $t = (Get-Process -Id $p.Id).MainWindowTitle
+          if ($t -ne "The Glade") { Write-Error ("Glade.exe shows [" + $t + "] instead of the game (see started.png)"); exit 1 }
           Stop-Process $p
       - uses: actions/upload-artifact@v4
         if: always()
