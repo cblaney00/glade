@@ -1,11 +1,13 @@
-# The Glade for Windows (windows/glade_windows.py): GitHub's Windows computer builds Glade.exe, opens it for
-# half a minute and takes a picture (to check it really starts), then, for a tag like v1, puts
-# Glade-windows.zip on a release of that name. Run by hand from the Actions tab, or: git tag v2 && git push origin v2
+# The Glade for Windows (windows/glade_windows.py): on every change to main, GitHub's Windows computer builds
+# Glade.exe, opens it for half a minute and takes a picture (to check it really starts), then puts
+# Glade-windows.zip on a release b<n> (n: the number of commits, only ever grows). Glade.exe finds it there
+# and updates itself (windows/updater.py); the download page links the latest release.
 name: Windows
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
+    branches: [main]
+concurrency: { group: windows, cancel-in-progress: true }
 permissions:
   contents: write
 jobs:
@@ -13,16 +15,18 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Build Glade.exe
         shell: bash
         run: |
           pip install pygame==2.6.1 pyinstaller pillow
+          git rev-list --count HEAD > windows/build.txt
           hidden=$(for f in glade/*.py; do m=$(basename "$f" .py); [ "$m" = wayland ] || [ "$m" = games ] || printf -- '--hidden-import %s ' "$m"; done)
           pyinstaller --noconfirm --windowed --name Glade --paths glade $hidden \
             --exclude-module gi --exclude-module numpy \
-            --add-data "windows/DepartureMono-Regular.otf;." windows/glade_windows.py
+            --add-data "windows/DepartureMono-Regular.otf;." --add-data "windows/build.txt;." windows/glade_windows.py
           cp windows/FONT-LICENSE.txt dist/Glade/
       - name: Check it starts (picture in the run's files)
         shell: pwsh
@@ -43,9 +47,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: Glade-windows, path: Glade-windows.zip }
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release create "$GITHUB_REF_NAME" Glade-windows.zip --title "The Glade for Windows ($GITHUB_REF_NAME)" --latest \
-            --notes 'Download **Glade-windows.zip**, unzip it anywhere and double-click **Glade.exe** in the Glade folder. If Windows says it protected your PC, click More info, then Run anyway. The game plays in its own window; your saves stay on your computer.'
+          n=$(cat windows/build.txt)
+          gh release create "b$n" Glade-windows.zip --target "$GITHUB_SHA" --title "The Glade for Windows (build $n)" --latest \
+            --notes 'Download **Glade-windows.zip**, unzip it anywhere and double-click **Glade.exe** in the Glade folder. If Windows says it protected your PC, click More info, then Run anyway. The game plays in its own window; your saves stay on your computer. Already have it? Just open it: it updates itself.'

@@ -20,6 +20,13 @@ os.environ.pop("WAYLAND_DISPLAY", None)
 if not getattr(sys, "frozen", False):  # run from the source: the Glade is in ../glade (Glade.exe has it built in)
     sys.path.insert(0, os.path.join(os.path.dirname(HERE), "glade"))
 
+import updater  # noqa: E402  (Glade.exe updates itself: windows/updater.py)
+
+if updater.hand_over():  # a newer Glade was downloaded last time: that one starts instead
+    sys.exit(0)
+if "--game" not in sys.argv:
+    updater.start()
+
 if "--game" in sys.argv:
     sys.argv = [sys.argv[0], "--game", "--window"]
     import main  # noqa: E402
