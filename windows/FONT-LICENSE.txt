@@ -1,0 +1,2 @@
+The pixel font (DepartureMono-Regular.otf) is Departure Mono by Helena Zhang,
+https://departuremono.com, under the SIL Open Font License 1.1: https://openfontlicense.org

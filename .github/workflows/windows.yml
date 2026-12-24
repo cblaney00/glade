@@ -1,0 +1,49 @@
+# The Glade for Windows (windows/glade_windows.py): GitHub's Windows computer builds Glade.exe, opens it for
+# half a minute and takes a picture (to check it really starts), then, for a tag like v1, puts
+# Glade-windows.zip on a release of that name. Run by hand from the Actions tab, or: git tag v2 && git push origin v2
+name: Windows
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Build Glade.exe
+        shell: bash
+        run: |
+          pip install pygame==2.6.1 pyinstaller pillow
+          hidden=$(for f in glade/*.py; do m=$(basename "$f" .py); [ "$m" = wayland ] || [ "$m" = games ] || printf -- '--hidden-import %s ' "$m"; done)
+          pyinstaller --noconfirm --windowed --name Glade --paths glade $hidden \
+            --exclude-module gi --exclude-module numpy \
+            --add-data "windows/DepartureMono-Regular.otf;." windows/glade_windows.py
+          cp windows/FONT-LICENSE.txt dist/Glade/
+      - name: Check it starts (picture in the run's files)
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\Glade\Glade.exe -PassThru
+          Start-Sleep 30
+          python -c "from PIL import ImageGrab; ImageGrab.grab().save('started.png')"
+          if ($p.HasExited) { Write-Error "Glade.exe closed by itself (code $($p.ExitCode))"; exit 1 }
+          Stop-Process $p
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: started, path: started.png }
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist\Glade -DestinationPath Glade-windows.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: Glade-windows, path: Glade-windows.zip }
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release create "$GITHUB_REF_NAME" Glade-windows.zip --title "The Glade for Windows ($GITHUB_REF_NAME)" --latest \
+            --notes 'Download **Glade-windows.zip**, unzip it anywhere and double-click **Glade.exe** in the Glade folder. If Windows says it protected your PC, click More info, then Run anyway. The game plays in its own window; your saves stay on your computer.'

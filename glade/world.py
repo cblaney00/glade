@@ -42,10 +42,25 @@ def _pid(path=PID):
     try:
         with open(path) as f:
             pid = int(f.read().strip())
-        os.kill(pid, 0)
-        return pid
+        return pid if _alive(pid) else None
     except (OSError, ValueError):
         return None
+
+
+def _alive(pid):
+    """Whether that process is still running. (On Windows os.kill(pid, 0) would send it Ctrl+C, so ask Windows.)"""
+    if os.name != "nt":
+        os.kill(pid, 0)
+        return True
+    import ctypes
+    k = ctypes.windll.kernel32
+    h = k.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return False
+    code = ctypes.c_ulong()
+    ok = k.GetExitCodeProcess(h, ctypes.byref(code))
+    k.CloseHandle(h)
+    return bool(ok) and code.value == 259  # STILL_ACTIVE
 
 
 _seen = [-10.0, False, False]
