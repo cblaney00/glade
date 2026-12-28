@@ -9,6 +9,8 @@ each off (move it to Done with the date) when it is finished.
 
 ## Done
 
+- 2026-12-28: a third tall tree on each side of the desktop home, for more squid: on the left just clear of the Forest's board, on the right between the two tall ones (the trees he grew and the gym stone stay where they were).
+
 - 2026-11-11: Canopod and Moonhoot (and their evolutions) show properly in the Forest Dex and in battles: drawn big, on a bit of branch, with no app icon box.
 
 - 2026-11-10: on the desktop home the paths run all the way in (to the foot of the waterfall, the river bank and the forest), and the grass edge has ferns, tall grass, bushes, glowing flowers and mushrooms, mossy stones, roots and a fallen log (his picks: all of them).

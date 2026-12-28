@@ -697,6 +697,14 @@ def build_aerial():
     # --- the tall trees along both edges, holding his squid --------------------------------------
     lay = art.plane()
     leans = {}
+    # a third tree on each side, for more squid (2026-12-28, his ask): drawn first, so the first
+    # two stand in front of it, and with dice of their own, so nothing else in the picture moves.
+    # The left one sits just clear of the Forest's board; the right one between the two tall ones,
+    # since the trees he grew already stand further in, and the gym stone past them
+    rng3 = make_rng(31)
+    for x, w in ((128, 18), (911, 16)):
+        leans[x] = art.trunk(lay, rng3, x, -10, 540, w, sc.col("wood", 0.1), branches=1, pal=p)
+    leaf_row(lay, rng3, 100, 180, 14, 30, 22, sc.col("leaf3", 0.1), p, jitter=10)
     for x, w in ((24, 26), (80, 18), (884, 18), (938, 26)):
         leans[x] = art.trunk(lay, rng, x, -10, 540, w, sc.col("wood", 0.1), branches=2, pal=p)
     for x0, x1 in ((-20, 130), (830, 980)):
@@ -720,7 +728,9 @@ def build_aerial():
                  speed=2.5, shell=(232, 178, 140)))
     trunk = lambda x, w, lo, hi: dict(x=x, w=w, lo=lo, hi=hi, bottom=540, lean=leans[x])  # noqa: E731
     sc.colony = sc.live(Colony(sc, Spot, [trunk(24, 24, 96, 470), trunk(80, 16, 96, 470),
-                                          trunk(884, 16, 96, 340), trunk(938, 24, 96, 340)]))
+                                          trunk(884, 16, 96, 340), trunk(938, 24, 96, 340),
+                                          # the third trees last, so squid he moved keep their places
+                                          trunk(128, 16, 96, 470), trunk(911, 14, 96, 340)]))
     sc.critter = Critter(rng, lambda x: 436 + 4 * math.sin(x / 60), (380, 600))
     sc.live(sc.critter)
     additions(sc, rng, [("ring", 690, 470), ("cairn", 262, 452)])
