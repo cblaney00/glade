@@ -606,7 +606,8 @@ def run(make):
                 s.win.show_all()
                 s.set_cursor()
             return
-        if getattr(glade, "still", lambda: False)():  # Superfast (desktop.py): the picture stands still
+        if getattr(glade, "still", lambda: False)() and not glade.busy():  # Superfast (desktop.py): the picture stands still
+            # (a storm or animals hiding play to the end first, glade.busy)
             if now - glade.poked > 1.5:
                 glade.t0 += elapsed  # time stops, so nothing moves on (a click lets boards open)
             dt = 0.0

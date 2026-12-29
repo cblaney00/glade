@@ -19,6 +19,7 @@ import pygame
 import badges
 import carry
 import corner
+import earplugs
 import gyms
 import nav
 import hiding
@@ -78,7 +79,7 @@ class Camera:
 
 class Desktop(Glade):
     def __init__(self, screen, rect, lower=None):
-        corner.ORDER = ["dex", "keep", "party", "badges", "nav", "world", "fast"]  # no Predator vision here (his pick)
+        corner.ORDER = ["dex", "keep", "party", "badges", "nav", "world", "fast", "earplugs"]  # no Predator vision here (his pick)
         gyms.SHOW = False  # the Glade's gym stone is the game's
         super().__init__(screen, rect, lower)
         storm.limit([self.here] + list(self.lowers.values()), random.Random())  # 20 families, till a storm
@@ -94,6 +95,7 @@ class Desktop(Glade):
         self.minimap = Minimap(self.signs.font, small=True)  # on the top screen here (his ask, 2026-11-10), half size (2026-12-09)
         from clock import Clock
         self.clock = Clock()  # bottom-right of the lower screen (his ask, 2026-12-23)
+        self.earplugs = earplugs.Keeper()  # the Earplugs board (earplugs.py), off at the start
         self.superfast = True  # Superfast (his ask, 2026-12-23): starts on, every time
         self.poked = -1e9  # when he last clicked, scrolled or typed (time.monotonic())
         self.drawn = None  # when the last still frame was drawn
@@ -108,6 +110,14 @@ class Desktop(Glade):
 
     def still(self):
         return self.superfast
+
+    def busy(self):
+        """Superfast lets a storm, or animals going into (or out of) hiding, play to the end
+        before the picture freezes again (his ask, 2026-12-29)."""
+        if self.storm is not None:
+            return True
+        h = self.hiding
+        return h is not None and any(not m.done for m in h.moves)
 
     def still_frame(self, now):
         """In Superfast, whether to draw a frame now: the first one, just after he clicked or
@@ -129,10 +139,34 @@ class Desktop(Glade):
         img = self.signs.font.render(word, False, (255, 255, 255) if lit else TEXT)
         s.blit(img, (r.x + 26, r.centery - img.get_height() // 2))
 
+    # --- Earplugs (his ask and picks, 2026-12-29) ------------------------------------------
+    # A board under Superfast, lantern gold. While on, the computer keeps hold of his earbuds
+    # (earplugs.py). Works the same in Superfast.
+
+    GOLD = (255, 206, 110)
+
+    def draw_earplugs(self, s, view):
+        r = corner.rect("earplugs")
+        m = view.mouse()
+        on = self.earplugs.on
+        lit = on or (bool(m) and r.collidepoint(m))
+        cloth(s, r, self.GOLD, hot=lit, alpha=230)
+        x, y = r.x + 9, r.centery
+        ink = (255, 255, 255) if on else (255, 244, 220)
+        for dx in (0, 8):  # two little earbuds with stems
+            pygame.draw.circle(s, ink, (x + dx + 3, y - 2), 3)
+            pygame.draw.line(s, ink, (x + dx + 3, y), (x + dx + 3, y + 6), 2)
+        word = "Earplugs: on" if on else "Earplugs: off"
+        img = self.signs.font.render(word, False, (255, 255, 255) if lit else TEXT)
+        s.blit(img, (r.x + 26, r.centery - img.get_height() // 2))
+
     def click(self, t):
         self.poked = time.monotonic()
         view = self.map_view()
         m = view.mouse() if view is not None else None
+        if m and self.corner_free() and corner.rect("earplugs").collidepoint(m):
+            self.earplugs.toggle()
+            return
         if m and self.corner_free() and corner.rect("fast").collidepoint(m):
             self.superfast = not self.superfast
             if self.superfast:
@@ -233,6 +267,7 @@ class Desktop(Glade):
         nav.draw(view.canvas, view, self.signs.font, t)
         world.draw_button(view.canvas, view, self.signs.font, False)
         self.draw_fast(view.canvas, view)
+        self.draw_earplugs(view.canvas, view)
 
     def corner_click(self, view, m, t):
         if hiding.dex_rect(view).collidepoint(m):
