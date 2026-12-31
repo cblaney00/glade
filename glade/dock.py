@@ -334,13 +334,28 @@ def dock(favourites, css_path):
             stack.pack_start(self.board, False, False, 0)
             win.add(stack)
 
+            self.watched = []
             display = Gdk.Display.get_default()
-            display.connect("monitor-added", lambda *_: self.place())
-            display.connect("monitor-removed", lambda *_: self.place())
-            self.place()
+            display.connect("monitor-added", lambda *_: self.place_soon())
+            display.connect("monitor-removed", lambda *_: self.place_soon())
+            self.place_soon()
             self.refresh()
             win.show_all()
             threading.Thread(target=self.follow, daemon=True).start()
+
+        def place_soon(self):
+            # A screen that has just come back may not know where it sits yet (it reads
+            # as the top-left one), so look again once the screens have settled, and
+            # whenever one of them moves.
+            self.place()
+            display = Gdk.Display.get_default()
+            for i in range(display.get_n_monitors()):
+                m = display.get_monitor(i)
+                if m not in self.watched:
+                    self.watched.append(m)
+                    m.connect("notify::geometry", lambda *_: self.place())
+            for ms in (500, 2000, 5000):
+                GLib.timeout_add(ms, self.place)
 
         def place(self):
             # The lowest monitor: below the main one, the dock sits on the ground at the
