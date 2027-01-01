@@ -189,9 +189,9 @@ DEMO_PROJECTS = ("Moss Notes", "Star Chart", "Pond Log", "Lantern", "Firefly Cou
 def project_items():
     """One squid for each of his projects in ~/projects (the folders `vibe` made, with a
     .vibe-project file in them). Clicking it starts the project so he can try it. A
-    `dev=`, `tools=` or `live=` line (a command, run in the project) adds another squid for its dev
-    version, its dev tools alone, or its live-server version, with the picture from `dev-icon=` /
-    `tools-icon=` / `live-icon=`."""
+    `dev=`, `tools=`, `live=` or `racing=` line (a command, run in the project) adds another squid for its dev
+    version, its dev tools alone, its live-server version or a part of it played on its own (prin-rpg's races),
+    with the picture from `dev-icon=` / `tools-icon=` / `live-icon=` / `racing-icon=`."""
     if os.environ.get("GLADE_DEMO") == "1":  # the demo: pretend projects that open nothing (main.DEMO)
         return [dict(id="demo:" + n.lower().replace(" ", "-"), name=n, kind="project", cmd=["demo"], icon=None)
                 for n in DEMO_PROJECTS]
@@ -210,7 +210,7 @@ def project_items():
             continue
         name = f.get("name") or godot_name(d) or re.sub(r"\s*\(.*\)\s*$", "", f.get("title") or "") or n
         out.append(dict(id="project:" + n, name=name, kind="project", cmd=cmd, icon=project_icon(d, f)))
-        for key, label in (("dev", "Dev"), ("tools", "Dev Tools"), ("live", "Live")):  # `dev=`/`tools=`/`live=`: extra squids
+        for key, label in (("dev", "Dev"), ("tools", "Dev Tools"), ("live", "Live"), ("racing", "Racing")):  # `dev=`/`tools=`/`live=`: extra squids
             if not f.get(key):
                 continue
             extra = ["sh", "-c", 'cd "$0" && exec ' + f[key], d]
